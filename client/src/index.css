@@ -302,6 +302,16 @@ button {
   }
 }
 
+.top p {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.top[style*="center"] p {
+  margin-left: auto;
+  margin-right: auto;
+}
+
 .topbar {
   display: flex;
   justify-content: space-between;
@@ -320,6 +330,8 @@ button {
 }
 .auth {
   max-width: 420px;
+  width: 100%;
+  margin: 0 auto;
   display: grid;
   gap: 14px;
 }

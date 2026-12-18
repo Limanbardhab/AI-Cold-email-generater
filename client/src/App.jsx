@@ -116,7 +116,7 @@ function Coldwrite({ user, onLogout }) {
 
   return (
     <div className="shell">
-      <header className="top">
+      <header className="top" style={{ textAlign: "center" }}>
         <div className="topbar">
           <h1>Coldwrite</h1>
           <div className="who">
