@@ -1,5 +1,25 @@
 import { useEffect, useState } from "react";
-import { generateEmail, fetchHistory, saveEdit, deleteEmail } from "./api";
+import {
+  generateEmail,
+  fetchHistory,
+  saveEdit,
+  deleteEmail,
+  getToken,
+  getUser,
+  clearSession,
+} from "./api";
+import Auth from "./Auth";
+
+export default function App() {
+  const [user, setUser] = useState(() => (getToken() ? getUser() : null));
+
+  const logout = () => {
+    clearSession();
+    setUser(null);
+  };
+
+  return user ? <Coldwrite user={user} onLogout={logout} /> : <Auth onAuth={setUser} />;
+}
 
 const EMPTY_FORM = {
   senderName: "",
@@ -23,7 +43,7 @@ const LENGTHS = [
   { value: "long", label: "Long" },
 ];
 
-export default function App() {
+function Coldwrite({ user, onLogout }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [draft, setDraft] = useState(null); // saved email document
   const [subject, setSubject] = useState("");
@@ -34,7 +54,9 @@ export default function App() {
   const [history, setHistory] = useState([]);
 
   useEffect(() => {
-    fetchHistory().then(setHistory).catch(() => {});
+    fetchHistory()
+      .then(setHistory)
+      .catch(() => {});
   }, []);
 
   const update = (key) => (e) => setForm({ ...form, [key]: e.target.value });
@@ -95,7 +117,15 @@ export default function App() {
   return (
     <div className="shell">
       <header className="top">
-        <h1>Coldwrite</h1>
+        <div className="topbar">
+          <h1>Coldwrite</h1>
+          <div className="who">
+            <span>{user.name}</span>
+            <button className="ghost" onClick={onLogout}>
+              Log out
+            </button>
+          </div>
+        </div>
         <p>Tell it who you're writing to. Get an email worth replying to.</p>
       </header>
 
@@ -107,11 +137,19 @@ export default function App() {
             <div className="row">
               <label>
                 Your name
-                <input value={form.senderName} onChange={update("senderName")} placeholder="Priya Nair" />
+                <input
+                  value={form.senderName}
+                  onChange={update("senderName")}
+                  placeholder="Priya Nair"
+                />
               </label>
               <label>
                 Your role
-                <input value={form.senderRole} onChange={update("senderRole")} placeholder="Founder, Brightlane" />
+                <input
+                  value={form.senderRole}
+                  onChange={update("senderRole")}
+                  placeholder="Founder, Brightlane"
+                />
               </label>
             </div>
             <label>
@@ -131,16 +169,28 @@ export default function App() {
             <div className="row">
               <label>
                 Name
-                <input value={form.recipientName} onChange={update("recipientName")} placeholder="Daniel Okafor" />
+                <input
+                  value={form.recipientName}
+                  onChange={update("recipientName")}
+                  placeholder="Daniel Okafor"
+                />
               </label>
               <label>
                 Role
-                <input value={form.recipientRole} onChange={update("recipientRole")} placeholder="Head of Finance" />
+                <input
+                  value={form.recipientRole}
+                  onChange={update("recipientRole")}
+                  placeholder="Head of Finance"
+                />
               </label>
             </div>
             <label>
               Company
-              <input value={form.recipientCompany} onChange={update("recipientCompany")} placeholder="Northwind Logistics" />
+              <input
+                value={form.recipientCompany}
+                onChange={update("recipientCompany")}
+                placeholder="Northwind Logistics"
+              />
             </label>
             <label>
               Anything specific to mention
@@ -155,30 +205,38 @@ export default function App() {
 
           <fieldset>
             <div className="row">
-  <label>
-    Purpose
-    <select value={form.purpose} onChange={update("purpose")}>
-      <option>Job application</option>
-      <option>Sales outreach</option>
-      <option>Partnership</option>
-      <option>Networking</option>
-    </select>
-  </label>
-  <label>
-    Start the email with
-    <select value={form.salutation} onChange={update("salutation")}>
-      <option>Dear Sir,</option>
-      <option>Dear Madam,</option>
-      <option>Dear Sir/Madam,</option>
-      <option>Dear Mr. {form.recipientName.split(" ")[0] || "Name"},</option>
-      <option>Dear Ms. {form.recipientName.split(" ")[0] || "Name"},</option>
-    </select>
-  </label>
-</div>
+              <label>
+                Purpose
+                <select value={form.purpose} onChange={update("purpose")}>
+                  <option>Job application</option>
+                  <option>Sales outreach</option>
+                  <option>Partnership</option>
+                  <option>Networking</option>
+                </select>
+              </label>
+              <label>
+                Start the email with
+                <select value={form.salutation} onChange={update("salutation")}>
+                  <option>Dear Sir,</option>
+                  <option>Dear Madam,</option>
+                  <option>Dear Sir/Madam,</option>
+                  <option>
+                    Dear Mr. {form.recipientName.split(" ")[0] || "Name"},
+                  </option>
+                  <option>
+                    Dear Ms. {form.recipientName.split(" ")[0] || "Name"},
+                  </option>
+                </select>
+              </label>
+            </div>
             <legend>The email</legend>
             <label>
               What should they do next?
-              <input value={form.goal} onChange={update("goal")} placeholder="Book a 15-minute call" />
+              <input
+                value={form.goal}
+                onChange={update("goal")}
+                placeholder="Book a 15-minute call"
+              />
             </label>
 
             <div className="chips" role="radiogroup" aria-label="Tone">
@@ -213,9 +271,17 @@ export default function App() {
           </fieldset>
 
           <button className="primary" disabled={loading}>
-            {loading ? "Writing…" : draft ? "Write another version" : "Write my email"}
+            {loading
+              ? "Writing…"
+              : draft
+                ? "Write another version"
+                : "Write my email"}
           </button>
-          {error && <p className="error" role="alert">{error}</p>}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
         </form>
 
         {/* ---------- DRAFT ---------- */}
@@ -223,18 +289,27 @@ export default function App() {
           {!draft && !loading && (
             <div className="empty">
               <h2>Your draft appears here</h2>
-              <p>Fill in what you're offering and who it's for, then write your first email. You can edit it before copying.</p>
+              <p>
+                Fill in what you're offering and who it's for, then write your
+                first email. You can edit it before copying.
+              </p>
             </div>
           )}
 
-          {loading && !draft && <div className="empty"><p>Writing your email…</p></div>}
+          {loading && !draft && (
+            <div className="empty">
+              <p>Writing your email…</p>
+            </div>
+          )}
 
           {draft && (
             <>
               <div className="mailbar">
                 <span className="mailkey">To</span>
                 <span>
-                  {form.recipientName || draft.input.recipientName || "Recipient"}
+                  {form.recipientName ||
+                    draft.input.recipientName ||
+                    "Recipient"}
                   {(form.recipientCompany || draft.input.recipientCompany) &&
                     ` · ${draft.input.recipientCompany || form.recipientCompany}`}
                 </span>
@@ -262,7 +337,11 @@ export default function App() {
                       Save edits
                     </button>
                   )}
-                  <button className="ghost" onClick={handleGenerate} disabled={loading}>
+                  <button
+                    className="ghost"
+                    onClick={handleGenerate}
+                    disabled={loading}
+                  >
                     Regenerate
                   </button>
                   <button className="primary small" onClick={handleCopy}>
@@ -288,11 +367,17 @@ export default function App() {
                   <strong>{h.subject}</strong>
                   <span>
                     {h.input?.recipientName || "Unnamed recipient"}
-                    {h.input?.recipientCompany ? `, ${h.input.recipientCompany}` : ""} ·{" "}
-                    {new Date(h.createdAt).toLocaleDateString()}
+                    {h.input?.recipientCompany
+                      ? `, ${h.input.recipientCompany}`
+                      : ""}{" "}
+                    · {new Date(h.createdAt).toLocaleDateString()}
                   </span>
                 </button>
-                <button className="ghost danger" onClick={() => handleDelete(h._id)} aria-label={`Delete ${h.subject}`}>
+                <button
+                  className="ghost danger"
+                  onClick={() => handleDelete(h._id)}
+                  aria-label={`Delete ${h.subject}`}
+                >
                   Delete
                 </button>
               </li>

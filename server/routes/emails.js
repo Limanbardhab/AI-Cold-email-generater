@@ -1,8 +1,10 @@
 import { Router } from "express";
 import Groq from "groq-sdk";
 import Email from "../models/Email.js";
+import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
+router.use(requireAuth);
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 const MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
 
@@ -113,6 +115,7 @@ router.post("/generate", async (req, res, next) => {
     }
 
     const saved = await Email.create({
+      user:req.userId,
       input: data,
       subject: String(parsed.subject).trim(),
       body: String(parsed.body).trim(),
@@ -131,9 +134,9 @@ router.post("/generate", async (req, res, next) => {
 });
 
 // History
-router.get("/", async (_req, res, next) => {
+router.get("/", async (req, res, next) => {
   try {
-    const emails = await Email.find().sort({ createdAt: -1 }).limit(30);
+    const emails = await Email.find({user:req.userId}).sort({ createdAt: -1 }).limit(30);
     res.json(emails);
   } catch (err) {
     next(err);
@@ -145,7 +148,7 @@ router.patch("/:id", async (req, res, next) => {
   try {
     const { subject, body } = req.body;
     const updated = await Email.findByIdAndUpdate(
-      req.params.id,
+      { _id: req.params.id, user: req.userId },
       { subject, body },
       { new: true, runValidators: true }
     );
@@ -159,7 +162,8 @@ router.patch("/:id", async (req, res, next) => {
 // Delete
 router.delete("/:id", async (req, res, next) => {
   try {
-    await Email.findByIdAndDelete(req.params.id);
+    // DELETE /:id
+    await Email.deleteOne({ _id: req.params.id, user: req.userId });
     res.json({ ok: true });
   } catch (err) {
     next(err);

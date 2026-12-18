@@ -4,6 +4,7 @@ import cors from "cors";
 import mongoose from "mongoose";
 import rateLimit from "express-rate-limit";
 import emailRoutes from "./routes/emails.js";
+import authRoutes from "./routes/auth.js" ;
 
 const app = express();
 app.set("trust proxy", 1);
@@ -12,6 +13,8 @@ app.use(cors({ origin: process.env.CLIENT_ORIGIN || "http://localhost:5173" }));
 app.use(express.json({ limit: "100kb" }));
 
 // Protect your Groq quota
+app.use("/api/auth", rateLimit({ windowMs: 15 * 60_000, max: 30 }), authRoutes);
+
 app.use("/api/emails/generate", rateLimit({ windowMs: 60_000, max: 15 }));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
